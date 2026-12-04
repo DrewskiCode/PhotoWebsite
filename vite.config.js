@@ -66,7 +66,21 @@ function site() {
         <a href="mailto:${SITE.email}">${SITE.email}</a><a href="${SITE.instagram}" rel="noopener">Instagram</a><a href="${SITE.youtube}" rel="noopener">YouTube</a></footer>`;
 }
 
+function slash(server) {
+  server.middlewares.use((req, res, next) => {
+    if (req.url === '/calendar' || req.url.startsWith('/calendar?')) { res.statusCode = 301; res.setHeader('Location', req.url.replace('/calendar', '/calendar/')); res.end(); } else next();
+  });
+}
+
 export default defineConfig({
-  plugins: [{ name: 'site', transformIndexHtml: (html) => html.replace('<!--SITE-->', site()) }],
-  build: { target: 'es2022', assetsInlineLimit: 0 },
+  plugins: [
+    { name: 'site', transformIndexHtml: (html) => html.replace('<!--SITE-->', site()) },
+    // /calendar -> /calendar/ in dev and preview, as static hosts do
+    { name: 'calendar-slash', configureServer: slash, configurePreviewServer: slash },
+  ],
+  build: {
+    target: 'es2022', assetsInlineLimit: 0,
+    // two pages: the site (/) and the track calendar (/calendar/)
+    rolldownOptions: { input: { main: 'index.html', calendar: 'calendar/index.html' } },
+  },
 });

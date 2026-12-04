@@ -59,6 +59,18 @@ It writes `public/gallery/world.bin` (geometry), `public/gallery/lightmap-*.webp
 (baked sun, sky and spotlights) and `src/gallery/layout.json` (photo anchors,
 collision, rooms).
 
+## The 2027 track calendar (`/calendar`)
+
+A wall calendar of the team, flat on the ground after their races. Drag the grid page
+up to flip it over the rings (down to go back), or tap a page, scroll, use the arrow keys,
+or click a month tick. It is a separate page: `calendar/index.html` + `src/calendar/`.
+
+- **Which photo is which month, and captions:** `src/calendar/months.js`. After
+  changing a photo or the order, run `node tools/build_assets.mjs calendar`
+  (reads the originals from `2027_Track_Calendar/`, writes `public/calendar/`).
+- **Birthdays, meets, other dates:** the `EXTRA` list in the same file.
+- **Holidays** are computed in `src/calendar/holidays.js`.
+
 ## How it stays fast
 
 - No 3D framework: a small WebGL2 renderer, about 25 KB of JavaScript gzipped.

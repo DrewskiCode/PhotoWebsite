@@ -1,6 +1,7 @@
 // Builds every image the gallery loads: photo sizes, the thumbnail atlas,
 // the detail texture and the encoded lightmaps.
 //   node tools/build_assets.mjs [photos] [detail] [lightmap]
+//   node tools/build_assets.mjs calendar   (the /calendar page, from 2027_Track_Calendar/)
 import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'public', 'gallery');
 const what = process.argv.slice(2);
-const want = (k) => (!what.length && k !== 'cutouts') || what.includes(k);
+const want = (k) => (!what.length && k !== 'cutouts' && k !== 'calendar') || what.includes(k);
 fs.mkdirSync(path.join(OUT, 'p'), { recursive: true });
 
 const PORTRAIT = new Set(['dsc06236', 'dsc07728', 'bri2', 'bri3']);
@@ -195,6 +196,25 @@ async function exif() {
   console.log('exif:', Object.keys(out).length, 'photos with camera data;', JSON.stringify(Object.values(out)[3]));
 }
 
+// ---- the track calendar: every month's photo cropped to 3:2 at two sizes
+async function calendar() {
+  const { MONTHS } = await import('../src/calendar/months.js');
+  const dir = path.join(ROOT, 'public', 'calendar');
+  fs.mkdirSync(dir, { recursive: true });
+  let bytes = 0;
+  for (let i = 0; i < MONTHS.length; i++) {
+    const src = path.join(ROOT, '2027_Track_Calendar', MONTHS[i].file);
+    for (const w of [800, 1400]) {
+      const out = path.join(dir, `${String(i + 1).padStart(2, '0')}-${w}.webp`);
+      await sharp(src, { limitInputPixels: false }).rotate().resize(w, Math.round(w / 1.5), { fit: 'cover', position: 'attention' })
+        .webp({ quality: w > 1000 ? 80 : 78, effort: 6, smartSubsample: true }).toFile(out);
+      bytes += fs.statSync(out).size;
+    }
+  }
+  console.log(`calendar: ${MONTHS.length} months x2 sizes, ${(bytes / 1e6).toFixed(1)} MB total`);
+}
+
+if (want('calendar')) await calendar();
 if (want('cutouts')) await cutouts();
 if (want('exif')) await exif();
 if (want('photos')) await photos();
