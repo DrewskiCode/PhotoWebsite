@@ -15,7 +15,7 @@ export const MONTHS = [
   { file: '4CF6F29A-0D4E-428C-AC3F-939D4734CD25.JPG', title: '' },
   { file: '488DDB21-7C79-4E7C-9D2A-78709A74FECD.JPG', title: '' },
   { file: 'C7D7C240-9E82-421A-835B-DFA367FDFAB5.JPG', title: '' },
-  { file: 'DSC02258.jpg', title: '' },
+  { file: 'november-team-huddle.jpg', title: '' },
   { file: '0C6FABE6-C222-4F25-9AB5-63776FD7EBAC.JPG', title: '' },
 ];
 
