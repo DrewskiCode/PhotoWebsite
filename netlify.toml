@@ -1,0 +1,16 @@
+# Build command and publish folder are set in the Netlify dashboard.
+
+# A cap on requests per visitor, so one script cannot drain the month's bandwidth.
+# A full visit (every photo, the gallery and the calendar) is well under 200 requests;
+# 600 leaves room for a whole team sharing one campus Wi-Fi address.
+# Rate limits cannot live in public/_redirects. Files that exist are served as
+# usual, because the rule is not forced. Netlify lists the rule at the end of the
+# deploy log if it accepted it.
+[[redirects]]
+  from = "/*"
+  to = "/:splat"
+  status = 200
+  [redirects.rate_limit]
+    window_limit = 600
+    window_size = 60
+    aggregate_by = ["ip", "domain"]

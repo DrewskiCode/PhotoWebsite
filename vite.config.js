@@ -15,7 +15,7 @@ function site() {
   const img = (id, sizes) => {
     const p = PHOTOS[id] || { title: id, series: '' };
     const [w, h] = PORTRAIT.has(id) ? [683, 1024] : [1024, 683];
-    return `<img loading="lazy" decoding="async" width="${w}" height="${h}" alt="${esc(p.title)}, ${esc(p.series)}"
+    return `<img loading="lazy" decoding="async" width="${w}" height="${h}" alt="${esc(p.alt || p.title)}"
       src="/gallery/p/${id}-1024.webp" srcset="/gallery/p/${id}-640.webp 640w, /gallery/p/${id}-1024.webp 1024w, /gallery/p/${id}-2048.webp 2048w" sizes="${sizes}">`;
   };
   const cap = (id) => { const p = PHOTOS[id] || { title: id }; return `<figcaption><span>${esc(p.title)}</span><span class="exif">${esc(meta(id))}</span></figcaption>`; };
@@ -62,6 +62,7 @@ function site() {
           <label class="wide">Message<textarea name="message" rows="5" required></textarea></label>
           <button class="btn primary" type="submit"><span>Send inquiry</span></button><p class="form-note" role="status"></p>
         </form></section>
+      </main>
       <footer class="foot"><span class="mark">Drewski Photos</span>
         <a href="mailto:${SITE.email}">${SITE.email}</a><a href="${SITE.instagram}" rel="noopener">Instagram</a><a href="${SITE.youtube}" rel="noopener">YouTube</a></footer>`;
 }

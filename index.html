@@ -15,9 +15,10 @@
     <style>html,body{margin:0;background:#141415;color:#ededed}</style>
   </head>
   <body>
-    <canvas id="gl" tabindex="-1" aria-hidden="true"></canvas>
+    <canvas id="gl" tabindex="-1" role="application" aria-label="The gallery. M or Tab opens the menu, arrow keys walk and turn, N and P go to the next and previous print, E inspects one."></canvas>
 
     <div id="site">
+      <a class="skip" href="#track">Skip to the photographs</a>
       <header class="bar">
         <a class="mark" href="#top">Drewski Photos</a>
         <nav aria-label="Sections">
@@ -30,6 +31,8 @@
         <button class="btn small" data-act="walk">Walk the gallery</button>
       </header>
 
+      <!-- closed at the end of the generated part, before the footer (vite.config.js) -->
+      <main>
       <section class="hero" id="top">
         <div class="hero-copy">
           <h1>Sports photography from Southern California</h1>
@@ -72,8 +75,8 @@
       </div>
       <div id="brackets" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <p id="roomname" aria-live="polite"></p>
-      <div id="caption" hidden>
-        <strong></strong><span class="kind"></span><span class="exif"></span>
+      <div id="caption" aria-live="polite" hidden>
+        <strong></strong><span class="kind"></span><span class="exif"></span><span class="sr alt"></span>
       </div>
       <button id="prompt" data-act="use" hidden><kbd>E</kbd><span></span></button>
       <i id="dot" aria-hidden="true"></i>

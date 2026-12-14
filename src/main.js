@@ -19,7 +19,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const camera = (id) => { const e = exif[id]; return e ? [e.body, e.mm, e.f, e.t, e.iso].filter(Boolean).join(' · ') : ''; };
 
-let gallery = null, inGallery = false, savedScroll = 0;
+let gallery = null, inGallery = false, savedScroll = 0, cameFrom = null;
 const canvas = $('#gl'), sheet = $('#sheet'), hero = $('.hero');
 
 // ---------------------------------------------------------------- sheets
@@ -36,7 +36,7 @@ const sheets = {
     </form>
     <p class="links"><button class="quiet" data-copy="${SITE.email}">${SITE.email}</button>
       <a class="quiet" href="${SITE.instagram}" target="_blank" rel="noopener">Instagram</a>
-      <a class="quiet" href="${SITE.youtube}" target="_blank" rel="noopener">YouTube</a></p>`,
+      <a class="quiet" href="${SITE.youtube}" target="_blank" rel="noopener">YouTube</a><span class="sr" role="status"></span></p>`,
   about: () => `
     <h2>${esc(ABOUT.name)}</h2>
     <p>${esc(ABOUT.bio)}</p>
@@ -55,6 +55,7 @@ function openSheet(kind, data) {
   if (!sheets[kind]) return;
   sheet.className = kind;
   $('.sheet-body', sheet).innerHTML = sheets[kind](data);
+  sheet.setAttribute('aria-label', $('h2', sheet).textContent);
   if (!sheet.open) sheet.showModal();
   gallery?.enable(false);
   gallery?.unlock();
@@ -89,8 +90,9 @@ function goFullscreen() {
   if (document.fullscreenElement || !html.requestFullscreen) return;
   try { html.requestFullscreen({ navigationUI: 'hide' })?.catch?.(() => {}); } catch { /* not allowed here (iPhone): carry on windowed */ }
 }
-async function walk(room) {
+async function walk(room, from) {
   if (inGallery || html.classList.contains('nogl')) return;
+  cameFrom = from || $('#walk');
   if (!gallery) {                         // still opening: say so on the choice, then carry on
     html.classList.add('opening');
     await ready;
@@ -121,9 +123,12 @@ function leave() {
     gallery.enable(false);
     html.classList.remove('in-gallery', 'menu-open');
     $('#menu').hidden = true;
+    $('.menu-btn').setAttribute('aria-expanded', false);
+    gallery.keys(true);
     gallery.spawn('atrium');
     scrollTo(0, savedScroll);
     layoutScale();
+    cameFrom.focus({ preventScroll: true });
   });
 }
 
@@ -157,6 +162,7 @@ function setFocus(q) {
   $('strong', caption).textContent = p.title;
   $('.kind', caption).textContent = p.series;
   $('.exif', caption).textContent = camera(q.id);
+  $('.alt', caption).textContent = p.alt || '';
 }
 function buildMenu(layout) {
   const xs = layout.rooms.flatMap((r) => r.poly.map((p) => p[0])), zs = layout.rooms.flatMap((r) => r.poly.map((p) => p[1]));
@@ -172,7 +178,11 @@ function toggleMenu(on = $('#menu').hidden) {
   $('#menu').hidden = !on;
   html.classList.toggle('menu-open', on);
   $('.menu-btn').setAttribute('aria-expanded', on);
-  if (inGallery) { if (on) gallery?.unlock(); else gallery?.lock(); }
+  if (inGallery) {
+    gallery.keys(!on);
+    if (on) { gallery.unlock(); ($('.rooms .here') || $('.rooms button')).focus(); }
+    else { gallery.lock(); canvas.focus({ preventScroll: true }); }
+  }
   gallery?.player && updateMe?.(gallery.player);
 }
 let updateMe = null;
@@ -181,19 +191,23 @@ document.addEventListener('click', (e) => {
   const filmLink = e.target.closest('a[data-film]');
   if (filmLink && !e.metaKey && !e.ctrlKey) { e.preventDefault(); return openSheet('film', FILMS.find((f) => f.id === filmLink.dataset.film)); }
   const copy = e.target.closest('[data-copy]');
-  if (copy) { navigator.clipboard?.writeText(copy.dataset.copy).then(() => { copy.classList.add('copied'); setTimeout(() => copy.classList.remove('copied'), 1600); }); return; }
+  if (copy) { navigator.clipboard?.writeText(copy.dataset.copy).then(() => { copy.classList.add('copied'); const s = $('.links [role=status]'); if (s) s.textContent = 'Email address copied'; setTimeout(() => { copy.classList.remove('copied'); if (s) s.textContent = ''; }, 1600); }); return; }
   const el = e.target.closest('[data-act], #menu [data-room]');
   if (!el) return;
   const act = el.dataset.act;
   if (!act && el.dataset.room) { gallery?.goRoom(el.dataset.room); return toggleMenu(false); }
-  if (act === 'walk') { gallery?.lock(); goFullscreen(); walk(el.dataset.room); }   // both must be asked for inside the click
+  if (act === 'walk') { gallery?.lock(); goFullscreen(); walk(el.dataset.room, el); }   // both must be asked for inside the click
   else if (act === 'leave') leave();
   else if (act === 'menu') toggleMenu();
   else if (act === 'close') sheet.close();
-  else if (act === 'use') gallery?.use();
+  else if (act === 'use') { gallery?.use(); canvas.focus({ preventScroll: true }); }   // or the next Enter would press it twice
   else { toggleMenu(false); openSheet(act); }
 });
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && html.classList.contains('menu-open')) toggleMenu(false); });
+addEventListener('keydown', (e) => {
+  if (!html.classList.contains('menu-open') || (e.key !== 'Escape' && e.code !== 'KeyM')) return;
+  e.stopImmediatePropagation();                // the gallery listens for M too, and would open it again
+  toggleMenu(false);
+});
 
 // ---------------------------------------------------------------- the landing: the portrait leans a little with the pointer
 let heroRaf = 0;

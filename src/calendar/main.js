@@ -14,7 +14,7 @@ import { holidays } from './holidays.js';
 const $ = (s, el = document) => el.querySelector(s);
 const NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const cal = $('.cal'), topSlot = $('.slot.top'), botSlot = $('.slot.bottom'), rings = $('.rings'), ticks = $('.ticks'), sr = $('.sr');
+const cal = $('.cal'), topSlot = $('.slot.top'), botSlot = $('.slot.bottom'), rings = $('.rings'), ticks = $('.ticks'), sr = $('p.sr');
 const days = holidays(YEAR);
 for (const [k, v] of Object.entries(EXTRA)) {
   const [m, d] = k.split('-').map(Number), e = typeof v === 'string' ? { name: v, short: v } : v;
@@ -52,7 +52,7 @@ function photoPage(i) {
   const el = document.createElement('div');
   el.className = 'page photo-page';
   el.innerHTML = `<figure class="print" style="--tilt:${tilt}deg">
-      <img src="${src(i, 800)}" srcset="${src(i, 800)} 800w, ${src(i, 1400)} 1400w" sizes="(max-width: 640px) 92vw, 680px" width="1400" height="933" alt="" draggable="false" decoding="async">${tape}
+      <img src="${src(i, 800)}" srcset="${src(i, 800)} 800w, ${src(i, 1400)} 1400w" sizes="(max-width: 640px) 92vw, 680px" width="1400" height="933" alt="${esc(m.alt || '')}" draggable="false" decoding="async">${tape}
     </figure>${m.title ? `<figcaption>${esc(m.title)}</figcaption>` : ''}<i class="holes"></i>`;
   return el;
 }
@@ -85,13 +85,16 @@ const ink = (page) => requestAnimationFrame(() => requestAnimationFrame(() => pa
 
 // ------------------------------------------------------------------ layout
 let W = 0, H = 0, R = 0;
+let tall = false;   // a short window (zoomed in, or a phone on its side): keep the text readable and let the page scroll
 function layout() {
   const vw = innerWidth, vh = innerHeight, narrow = vw < 640;
   const chrome = narrow ? 44 + 40 + 16 : 40 + 48 + 40;
   R = narrow ? 9 : 11;
   const half = (vh - chrome - R) / 2;
   if (narrow) { W = vw - 20; H = Math.max(Math.min(half, W * 1.2), W * 0.78); }
-  else { W = Math.min(860, vw * 0.9, half / 0.68); H = W * 0.68; }
+  else { W = Math.max(Math.min(860, vw * 0.9, half / 0.68), 440); H = W * 0.68; }
+  tall = H > half + 8;
+  document.documentElement.classList.toggle('tall', tall);
   W = Math.round(W); H = Math.round(H);
   const pitch = narrow ? 10 : 12, n = Math.floor((W * 0.9) / pitch);
   cal.style.cssText = `--w:${W}px;--h:${H}px;--r:${R}px;--pitch:${pitch}px;--band:${n * pitch}px`;
@@ -205,7 +208,7 @@ function announce() {
   sr.textContent = `${NAMES[idx]} ${YEAR}`;
   document.title = `${NAMES[idx]} ${YEAR} — Drewski Photos`;
   history.replaceState(null, '', '#' + NAMES[idx].toLowerCase());
-  [...ticks.children].forEach((b, i) => b.toggleAttribute('aria-current', i === idx));
+  [...ticks.children].forEach((b, i) => { if (i === idx) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   for (const j of [idx - 1, idx + 1]) if (j >= 0 && j < MONTHS.length) { const im = new Image(); im.sizes = innerWidth < 640 ? '92vw' : '680px'; im.srcset = `${src(j, 800)} 800w, ${src(j, 1400)} 1400w`; im.decode().catch(() => {}); }
 }
 
@@ -218,7 +221,7 @@ stage.addEventListener('pointerdown', (e) => {
   try { stage.setPointerCapture(e.pointerId); } catch {}
 });
 stage.addEventListener('pointermove', (e) => {
-  if (!drag) return;
+  if (!drag || tall) return;                              // dragging scrolls; a tap, the arrows and the ticks still flip
   const dy = e.clientY - drag.y, dx = e.clientX - drag.x;
   drag.pts.push([e.timeStamp, e.clientY]); if (drag.pts.length > 6) drag.pts.shift();
   if (!drag.on) {
@@ -259,6 +262,7 @@ stage.addEventListener('pointercancel', release);
 
 let wheel = 0, wheelLock = 0;
 addEventListener('wheel', (e) => {
+  if (e.ctrlKey || tall) return;                                  // a trackpad pinch: let the browser zoom
   e.preventDefault();
   if (leaf || e.timeStamp < wheelLock) { wheel = 0; return; }
   wheel += e.deltaY;
@@ -268,6 +272,8 @@ addEventListener('wheel', (e) => {
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
+  if (tall && [' ', 'PageDown', 'PageUp'].includes(k)) return;
+  if (k === ' ' && e.target.closest?.('button, a')) return;   // Space presses the month tick that has focus
   if (['ArrowDown', 'ArrowRight', 'PageDown', ' ', 'j'].includes(k)) { e.preventDefault(); wanted = null; flip(1); }
   else if (['ArrowUp', 'ArrowLeft', 'PageUp', 'k'].includes(k)) { e.preventDefault(); wanted = null; flip(-1); }
   else if (k === 'Home') go(0);
