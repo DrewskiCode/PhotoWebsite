@@ -8,7 +8,7 @@
   --paper: #f3f0e8;
   --print: #fbfaf6;
   --ink: #1f1e1b;
-  --ink-2: #77726a;
+  --ink-2: #656059;
   --rule: rgba(31, 30, 27, 0.15);
   --accent: #e0582f;
   --serif: "Instrument Serif", Georgia, serif;
@@ -33,7 +33,7 @@ a { color: inherit; }
 /* the wall, lit from above */
 .stage { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 20px; padding-top: 36px;
   background: radial-gradient(60% 55% at 50% 30%, #262628 0%, #1a1a1c 50%, var(--bg) 85%);
-  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  touch-action: pinch-zoom; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 .cal { position: relative; width: var(--w); height: calc(var(--h) * 2 + var(--r)); perspective: calc(var(--h) * 5);
   perspective-origin: 50% calc(var(--h) + var(--r) / 2); opacity: 0; transform: translateY(8px); transition: opacity 500ms var(--ease), transform 700ms var(--ease); }
@@ -58,6 +58,11 @@ html.ready .cal { opacity: 1; transform: none; }
 .leaf .face.back { transform: rotateX(180deg); }
 .face::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: #000; opacity: var(--front, 0); }
 .face.back::after { opacity: var(--back, 0); }
+
+/* a short window: the calendar keeps a readable size and the page scrolls */
+html.tall, html.tall body { height: auto; overflow: visible; overscroll-behavior: auto; }
+html.tall .bar { position: absolute; }
+html.tall .stage { position: relative; min-height: 100vh; padding: 64px 0 24px; touch-action: pan-y pinch-zoom; }
 
 /* paper */
 .page { position: relative; width: 100%; height: 100%; container-type: inline-size; overflow: hidden; color: var(--ink);
@@ -120,7 +125,7 @@ html.ready .cal { opacity: 1; transform: none; }
 /* months: one tick each */
 .ticks { display: flex; gap: 2px; }
 .ticks button { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; width: 22px; height: 28px; display: grid; place-items: center; }
-.ticks i { width: 1px; height: 10px; background: rgba(237, 237, 237, 0.32); transition: height 200ms var(--ease), background-color 200ms var(--ease); }
+.ticks i { width: 1px; height: 10px; background: rgba(237, 237, 237, 0.46); transition: height 200ms var(--ease), background-color 200ms var(--ease); }
 .ticks button:hover i { background: var(--text); height: 14px; }
 .ticks button[aria-current] i { width: 2px; height: 18px; background: var(--accent); }
 
@@ -128,7 +133,8 @@ html.ready .cal { opacity: 1; transform: none; }
   .bar { height: 44px; padding: 0 16px; }
   .mark { font-size: 15px; }
   .stage { gap: 14px; padding-top: 28px; }
-  .ticks button { width: 20px; }
+  .ticks { gap: 0; }
+  .ticks button { width: 24px; }
   .day b { top: 0.4cqw; right: 0.3cqw; }
   .day { padding: 0.5cqw; }
   .day small { left: 1cqw; bottom: 0.8cqw; }

@@ -263,7 +263,7 @@ export class Input {
   constructor(el, { onTap, onKey, onActivity }) {
     this.el = el;
     this.moveX = 0; this.moveZ = 0; this.turn = 0; this.lookX = 0; this.lookY = 0; this.sprint = false;
-    this.enabled = false;
+    this.enabled = false; this.keysOn = true;
     this.locked = false;
     this.stick = null;               // {id, ox, oy, x, y}
     const keys = this.keys = new Set();
@@ -271,7 +271,7 @@ export class Input {
     const isForm = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
 
     addEventListener('keydown', (e) => {
-      if (!this.enabled || isForm(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!this.enabled || !this.keysOn || isForm(e) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
       if (!e.repeat) onKey(e.code);
       keys.add(e.code);
@@ -321,7 +321,7 @@ export class Input {
     });
     document.addEventListener('pointerlockerror', () => this.lockFailed());
     el.addEventListener('wheel', (e) => {
-      if (!this.enabled) return;
+      if (!this.enabled || e.ctrlKey) return;                            // ctrl + wheel is the browser's zoom
       e.preventDefault();
       this.wheel = (this.wheel || 0) - Math.sign(e.deltaY) * Math.min(1, Math.abs(e.deltaY) / 60);
       onActivity();

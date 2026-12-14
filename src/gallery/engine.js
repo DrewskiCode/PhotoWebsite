@@ -154,7 +154,7 @@ export async function createGallery(canvas, { mobile = false, onProgress = () =>
   const photos = layout.photos.map((p, i) => {
     const k = thumbs.map[p.id];
     return {
-      ...mkQuad(p), index: i, tex: thumbTex, size: 0, loading: 0,
+      ...mkQuad(p), index: i, tex: thumbTex, size: 0, loading: 0, fails: 0, retryAt: 0,
       uv: [(k % thumbs.cols + inset) * tw, (Math.floor(k / thumbs.cols) + inset) * th, tw * (1 - 2 * inset), th * (1 - 2 * inset)],
     };
   });
@@ -369,7 +369,7 @@ export async function createGallery(canvas, { mobile = false, onProgress = () =>
       if (focus === q) want = TIERS[1];
       else if (d < (same ? 34 : 16)) want = TIERS[0];
       q.d = d;
-      if (want > q.size && !q.loading) scored.push([want === TIERS[1] ? -1 : d, q, want]);
+      if (want > q.size && !q.loading && now >= q.retryAt) scored.push([want === TIERS[1] ? -1 : d, q, want]);
     }
     scored.sort((a, b) => a[0] - b[0]);
     for (const [, q, want] of scored) {
@@ -379,8 +379,10 @@ export async function createGallery(canvas, { mobile = false, onProgress = () =>
         const t = texFromBitmap(gl, bmp, { mips: true, aniso: 8 });
         bmp.close?.();
         if (q.tex !== thumbTex) gl.deleteTexture(q.tex);
-        q.tex = t; q.size = want;
-      }).catch(() => {}).finally(() => { loads--; q.loading = 0; dirty = true; });
+        q.tex = t; q.size = want; q.fails = 0;
+      }).catch(() => {                        // wait longer each time (1, 4, 16, 64 s), then keep the thumbnail: never hammer the server
+        q.retryAt = ++q.fails > 4 ? Infinity : performance.now() + 1000 * 4 ** (q.fails - 1);
+      }).finally(() => { loads--; q.loading = 0; dirty = true; });
     }
     // free far prints
     const held = photos.filter((q) => q.size && q !== focus).sort((a, b) => b.d - a.d);
@@ -639,6 +641,7 @@ export async function createGallery(canvas, { mobile = false, onProgress = () =>
     stop() { running = false; },
     enable(on) { input.enabled = on; dirty = true; lastTarget = '~'; },
     use,
+    keys(on) { input.keysOn = on; input.keys.clear(); },   // off while the menu is open, so Tab, Enter and Space work in it
     lock() { input.lock(); }, unlock() { input.unlock(); },
     nudge(x, y) { if (nudge[0] !== x || nudge[1] !== y) { nudge[0] = x; nudge[1] = y; dirty = true; } },
     goRoom(id) { focusOn(null); player.goRoom(id); dirty = true; },
